@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary Tree Layout Animation</title>
+  <meta name="claude:search" content="An animated explainer of a fixed-slot binary tree layout. A line segment finds its middle, a node pops up there, and the two halves drop down a level for the children, recursively. Play, pause, change speed, scrub the timeline or load a new random tree. Similar to an algorithm visualizer.">
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+      color: #0f172a;
+      max-width: 900px;
+    }
+    h1 {
+      font-size: 24px;
+      margin: 0 0 6px;
+    }
+    .intro {
+      color: #475569;
+      margin: 0 0 16px;
+    }
+    .caption {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 15px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 10px 12px;
+      min-height: 2.8em; /* room for two lines, so the page doesn't jump */
+      margin-bottom: 12px;
+    }
+    .canvas-wrap {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    canvas {
+      display: block;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    button, select {
+      font-size: 16px;
+      padding: 6px 12px;
+    }
+    #time {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <h1>How the fixed-slot layout works</h1>
+  <p class="intro">
+    Each node gets a segment, is drawn in its middle, and hands the left half
+    to its left child and the right half to its right child, one level down.
+  </p>
+
+  <div class="caption" id="caption"></div>
+
+  <div class="canvas-wrap" id="wrap">
+    <canvas id="stage"></canvas>
+  </div>
+
+  <div class="controls">
+    <button id="play">Pause</button>
+    <button id="restart">Restart</button>
+    <select id="speed" aria-label="Speed">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <button id="new-tree">New tree</button>
+  </div>
+  <input id="time" type="range" min="0" value="0" step="1" aria-label="Timeline">
+
+  <p><a href="index.html">Back to the tree builder</a></p>
+
+  <script src="tree.js"></script>
+  <script src="animation.js"></script>
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const wrap = document.getElementById("wrap");
+    const captionEl = document.getElementById("caption");
+    const playBtn = document.getElementById("play");
+    const slider = document.getElementById("time");
+
+    let timeline;
+    let t = 0;
+    let playing = true;
+    let speed = 1;
+    let last = null;
+
+    function exampleTree() {
+      let root = null;
+      for (const v of [50, 30, 70, 20, 40, 60, 80, 35, 65]) root = insert(root, v);
+      return root;
+    }
+
+    // A random tree that is 3 or 4 levels deep, so it fits on a phone screen.
+    function randomTree() {
+      for (let tries = 0; tries < 500; tries++) {
+        let root = null;
+        const count = 6 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < count; i++) {
+          root = insert(root, 1 + Math.floor(Math.random() * 99));
+        }
+        const h = height(root);
+        if (h >= 3 && h <= 4) return root;
+      }
+      return exampleTree();
+    }
+
+    // Scale the drawing to the available width.
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const cssWidth = Math.min(wrap.clientWidth, timeline.width * 1.5);
+      const scale = cssWidth / timeline.width;
+      const cssHeight = timeline.height * scale;
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.width = cssWidth + "px";
+      canvas.style.height = cssHeight + "px";
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      render();
+    }
+
+    function render() {
+      drawFrame(ctx, timeline, t);
+      captionEl.textContent = captionAt(timeline, t);
+      slider.value = t;
+    }
+
+    function setPlaying(value) {
+      playing = value;
+      playBtn.textContent = playing ? "Pause" : "Play";
+    }
+
+    function load(root) {
+      timeline = buildTimeline(root);
+      slider.max = timeline.total;
+      t = 0;
+      setPlaying(true);
+      resize();
+    }
+
+    function frame(now) {
+      if (playing && last !== null) {
+        t += (now - last) * speed;
+        if (t >= timeline.total) {
+          t = timeline.total;
+          setPlaying(false);
+        }
+        render();
+      }
+      last = now;
+      requestAnimationFrame(frame);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (!playing && t >= timeline.total) t = 0;
+      setPlaying(!playing);
+    });
+    document.getElementById("restart").addEventListener("click", () => {
+      t = 0;
+      setPlaying(true);
+      render();
+    });
+    document.getElementById("speed").addEventListener("change", (e) => {
+      speed = Number(e.target.value);
+    });
+    document.getElementById("new-tree").addEventListener("click", () => load(randomTree()));
+    slider.addEventListener("input", () => {
+      t = Number(slider.value);
+      render();
+    });
+    window.addEventListener("resize", resize);
+
+    load(exampleTree());
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

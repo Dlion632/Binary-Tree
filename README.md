@@ -22,3 +22,8 @@ with each level. The layout works well up to about 6–7 levels.
 
 Open `index.html` in a browser. Type a value and press **Add** (or Enter),
 press **Random tree** for a new random tree, or press **Clear** to start over.
+
+Open `animation.html` to watch the layout being built step by step: each
+segment finds its middle, the node pops up there, and the two halves drop
+down to the children. You can pause, change the speed, scrub the timeline
+and try a new random tree.
